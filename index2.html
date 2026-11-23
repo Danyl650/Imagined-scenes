@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Experiment: Mentální rotace scén</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1a1d21;
+      --muted: #5f6672;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --border: #e2e6ec;
+      --success: #15803d;
+      --error: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      line-height: 1.55;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 1.55rem;
+      line-height: 1.25;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    .rule-box {
+      background: #f0f5ff;
+      border-left: 4px solid var(--accent);
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin: 18px 0 22px;
+    }
+
+    .rule-box ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+
+    .rule-box li {
+      margin-bottom: 6px;
+    }
+
+    .meta {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .btn-primary {
+      display: inline-block;
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .btn-secondary {
+      display: inline-block;
+      width: 100%;
+      padding: 12px 18px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #eef1f5;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .btn-secondary:hover {
+      background: #e2e6ec;
+    }
+
+    /* Fixation screen */
+    .fixation-box {
+      min-height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.4rem;
+      font-weight: 400;
+      color: var(--text);
+      user-select: none;
+    }
+
+    /* Trial screen */
+    .progress-wrap {
+      margin-bottom: 22px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: #e9edf2;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .scene-text {
+      font-size: 1.15rem;
+      margin-bottom: 18px;
+      color: var(--text);
+    }
+
+    .question-text {
+      font-size: 1.12rem;
+      font-weight: 600;
+      margin-bottom: 26px;
+      color: #111827;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .option-btn {
+      padding: 18px 14px;
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, transform 0.05s ease;
+      user-select: none;
+    }
+
+    .option-btn:hover {
+      border-color: var(--accent);
+      background: #eff6ff;
+    }
+
+    .option-btn:active {
+      transform: scale(0.98);
+    }
+
+    .option-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* End screen */
+    .status {
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin: 18px 0;
+      font-weight: 500;
+    }
+
+    .status.loading {
+      background: #eff6ff;
+      color: var(--accent);
+    }
+
+    .status.ok {
+      background: #ecfdf5;
+      color: var(--success);
+    }
+
+    .status.err {
+      background: #fef2f2;
+      color: var(--error);
+    }
+
+    .summary-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      font-size: 0.96rem;
+    }
+
+    @media (max-width: 520px) {
+      .card {
+        padding: 24px 18px;
+      }
+      .scene-text, .question-text {
+        font-size: 1.04rem;
+      }
+      .option-btn {
+        padding: 16px 10px;
+        font-size: 1.02rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <!-- 1. START SCREEN -->
+    <section id="screen-start">
+      <h1>Experiment: Prostorová představivost</h1>
+      <p>
+        V tomto krátkém experimentu si budete představovat předměty rozmístěné na stole
+        a odpovídat na otázky o jejich vzájemné poloze. Celkem vás čeká <strong>24 úloh</strong>
+        (přibližně 5–8 minut).
+      </p>
+
+      <div class="rule-box">
+        <strong>Důležitá pravidla před začátkem:</strong>
+        <ul>
+          <li>Všechny polohy jsou popsány z vašeho <strong>výchozího pohledu</strong> (stojíte čelem ke stolu):</li>
+          <li><strong>„před objektem“</strong> vždy znamená <strong>blíže k vám</strong> (k vašemu okraji stolu).</li>
+          <li><strong>„za objektem“</strong> vždy znamená <strong>dále od vás</strong> (od vašeho okraje stolu).</li>
+          <li>Úlohy řešte prosím <strong>čistě v hlavě</strong> – bez kreslení a poznámek na papír.</li>
+          <li>Snažte se odpovídat přesně, ale bez zbytečné prodlevy. Před každou úlohou se krátce zobrazí křížek (<strong>+</strong>).</li>
+        </ul>
+      </div>
+
+      <p class="meta">
+        Účast je zcela anonymní. Zaznamenávají se pouze vaše odpovědi a doba reakce pro studijní účely (FEL ČVUT).
+      </p>
+
+      <button id="btn-start" class="btn-primary">Začít experiment</button>
+    </section>
+
+    <!-- 2. FIXATION SCREEN -->
+    <section id="screen-fixation" class="hidden">
+      <div class="fixation-box">+</div>
+    </section>
+
+    <!-- 3. TRIAL SCREEN -->
+    <section id="screen-trial" class="hidden">
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span id="progress-text">Úloha 1 / 24</span>
+          <span id="progress-percent">0 %</span>
+        </div>
+        <div class="progress-bar">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <p id="scene-text" class="scene-text"></p>
+      <p id="question-text" class="question-text"></p>
+
+      <div class="options-grid">
+        <button id="btn-left" class="option-btn"></button>
+        <button id="btn-right" class="option-btn"></button>
+      </div>
+    </section>
+
+    <!-- 4. END SCREEN -->
+    <section id="screen-end" class="hidden">
+      <h1>Děkujeme za účast!</h1>
+      <div id="save-status" class="status loading">Odesílám výsledky...</div>
+
+      <div class="summary-box">
+        <div><strong>ID účastníka:</strong> <span id="out-pid"></span></div>
+        <div><strong>Správné odpovědi:</strong> <span id="out-score"></span> / 24</div>
+      </div>
+
+      <button id="btn-retry" class="btn-primary hidden">Zkusit odeslat znovu</button>
+      <button id="btn-csv" class="btn-secondary">Stáhnout zálohu výsledků (CSV)</button>
+    </section>
+  </main>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwdp-OzCCA82vgFAhQJZEEQn2vMofTmCxM5oQa5RVWmovs9JTMRjp-ESbLkKowglZkYVw/exec";
+    const FIXATION_MS = 1000;
+
+    const STIMULI = [
+      // 1. Jednoducha scena + 0 stupnu
+      {
+        task_id: "S_0_1",
+        complexity: "Simple",
+        rotation: 0,
+        direction: "none",
+        scene: "Uprostřed stolu leží klávesnice. Přímo vlevo od klávesnice leží propiska. Přímo vpravo od klávesnice leží sešit. Zůstáváte stát na svém místě čelem ke stolu.",
+        question: "Který předmět se z vašeho pohledu nachází více vlevo: propiska, nebo sešit?",
+        options: ["propiska", "sešit"],
+        correct: "propiska"
+      },
+      {
+        task_id: "S_0_2",
+        complexity: "Simple",
+        rotation: 0,
+        direction: "none",
+        scene: "Uprostřed stolu leží kniha. Přímo vpravo od knihy leží peněženka. Přímo vlevo od knihy stojí hrnek. Zůstáváte stát na svém místě čelem ke stolu.",
+        question: "Který předmět se z vašeho pohledu nachází více vpravo: hrnek, nebo peněženka?",
+        options: ["hrnek", "peněženka"],
+        correct: "peněženka"
+      },
+      {
+        task_id: "S_0_3",
+        complexity: "Simple",
+        rotation: 0,
+        direction: "none",
+        scene: "Uprostřed stolu leží talíř. Přímo před talířem leží lžíce. Přímo za talířem stojí láhev. Zůstáváte stát na svém místě čelem ke stolu.",
+        question: "Který předmět se z vašeho pohledu nachází blíže k vašemu okraji stolu: lžíce, nebo láhev?",
+        options: ["lžíce", "láhev"],
+        correct: "lžíce"
+      },
+      {
+        task_id: "S_0_4",
+        complexity: "Simple",
+        rotation: 0,
+        direction: "none",
+        scene: "Uprostřed stolu leží notebook. Přímo za notebookem stojí lampa. Přímo před notebookem leží mobil. Zůstáváte stát na svém místě čelem ke stolu.",
+        question: "Který předmět se z vašeho pohledu nachází dále od vašeho okraje stolu: mobil, nebo lampa?",
+        options: ["mobil", "lampa"],
+        correct: "lampa"
+      },
+
+      // 2. Jednoducha scena + 180 stupnu
+      {
+        task_id: "S_180_1",
+        complexity: "Simple",
+        rotation: 180,
+        direction: "opposite",
+        scene: "Uprostřed stolu leží sluchátka. Přímo vlevo od sluchátek leží hodinky. Přímo vpravo od sluchátek leží brýle. Nyní jste přešli na opačnou stranu stolu a díváte se zpět přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází více vlevo: hodinky, nebo brýle?",
+        options: ["hodinky", "brýle"],
+        correct: "brýle"
+      },
+      {
+        task_id: "S_180_2",
+        complexity: "Simple",
+        rotation: 180,
+        direction: "opposite",
+        scene: "Uprostřed stolu leží diář. Přímo vpravo od diáře leží pravítko. Přímo vlevo od diáře leží nůžky. Nyní jste přešli na opačnou stranu stolu a díváte se zpět přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází více vpravo: nůžky, nebo pravítko?",
+        options: ["nůžky", "pravítko"],
+        correct: "nůžky"
+      },
+      {
+        task_id: "S_180_3",
+        complexity: "Simple",
+        rotation: 180,
+        direction: "opposite",
+        scene: "Uprostřed stolu stojí miska. Přímo před miskou leží ubrousek. Přímo za miskou stojí váza. Nyní jste přešli na opačnou stranu stolu a díváte se zpět přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází blíže k vašemu okraji stolu: ubrousek, nebo váza?",
+        options: ["ubrousek", "váza"],
+        correct: "váza"
+      },
+      {
+        task_id: "S_180_4",
+        complexity: "Simple",
+        rotation: 180,
+        direction: "opposite",
+        scene: "Uprostřed stolu leží prkénko. Přímo za prkénkem stojí konvice. Přímo před prkénkem leží vidlička. Nyní jste přešli na opačnou stranu stolu a díváte se zpět přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází dále od vašeho okraje stolu: vidlička, nebo konvice?",
+        options: ["vidlička", "konvice"],
+        correct: "vidlička"
+      },
+
+      // 3. Jednoducha scena + 90 stupnu
+      {
+        task_id: "S_90_1",
+        complexity: "Simple",
+        rotation: 90,
+        direction: "right",
+        scene: "Uprostřed stolu leží tablet. Přímo vlevo od tabletu leží tužka. Přímo vpravo od tabletu leží klíč. Nyní jste přešli k pravému okraji stolu a díváte se směrem přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází blíže k vašemu okraji stolu: tužka, nebo klíč?",
+        options: ["tužka", "klíč"],
+        correct: "klíč"
+      },
+      {
+        task_id: "S_90_2",
+        complexity: "Simple",
+        rotation: 90,
+        direction: "left",
+        scene: "Uprostřed stolu stojí budík. Přímo vpravo od budíku leží hřeben. Přímo vlevo od budíku leží zrcátko. Nyní jste přešli k levému okraji stolu a díváte se směrem přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází dále od vašeho okraje stolu: hřeben, nebo zrcátko?",
+        options: ["hřeben", "zrcátko"],
+        correct: "hřeben"
+      },
+      {
+        task_id: "S_90_3",
+        complexity: "Simple",
+        rotation: 90,
+        direction: "right",
+        scene: "Uprostřed stolu stojí svíčka. Přímo před svíčkou leží zapalovač. Přímo za svíčkou stojí sklenice. Nyní jste přešli k pravému okraji stolu a díváte se směrem přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází více vpravo: zapalovač, nebo sklenice?",
+        options: ["zapalovač", "sklenice"],
+        correct: "sklenice"
+      },
+      {
+        task_id: "S_90_4",
+        complexity: "Simple",
+        rotation: 90,
+        direction: "left",
+        scene: "Uprostřed stolu stojí termoska. Přímo za termoskou leží jablko. Přímo před termoskou leží ovladač. Nyní jste přešli k levému okraji stolu a díváte se směrem přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází více vlevo: jablko, nebo ovladač?",
+        options: ["jablko", "ovladač"],
+        correct: "jablko"
+      },
+
+      // 4. Slozita scena + 0 stupnu
+      {
+        task_id: "C_0_1",
+        complexity: "Complex",
+        rotation: 0,
+        direction: "none",
+        scene: "Uprostřed stolu leží penál. Přímo vlevo od penálu leží guma. Přímo za gumou leží fix. Přímo vlevo od fixu leží obálka. Přímo před obálkou leží karta. Zůstáváte stát na svém místě čelem ke stolu.",
+        question: "Který předmět se z vašeho pohledu nachází více vlevo: penál, nebo karta?",
+        options: ["penál", "karta"],
+        correct: "karta"
+      },
+      {
+        task_id: "C_0_2",
+        complexity: "Complex",
+        rotation: 0,
+        direction: "none",
+        scene: "Uprostřed stolu leží rohlík. Přímo vpravo od rohlíku leží nůž. Přímo před nožem leží banán. Přímo vpravo od banánu leží pomeranč. Přímo za pomerančem stojí kelímek. Zůstáváte stát na svém místě čelem ke stolu.",
+        question: "Který předmět se z vašeho pohledu nachází více vpravo: kelímek, nebo nůž?",
+        options: ["kelímek", "nůž"],
+        correct: "kelímek"
+      },
+      {
+        task_id: "C_0_3",
+        complexity: "Complex",
+        rotation: 0,
+        direction: "none",
+        scene: "Uprostřed stolu leží mýdlo. Přímo vlevo od mýdla leží kartáček. Přímo před kartáčkem leží ručník. Přímo vpravo od ručníku leží krém. Přímo před krémem stojí parfém. Zůstáváte stát na svém místě čelem ke stolu.",
+        question: "Který předmět se z vašeho pohledu nachází blíže k vašemu okraji stolu: mýdlo, nebo krém?",
+        options: ["mýdlo", "krém"],
+        correct: "krém"
+      },
+      {
+        task_id: "C_0_4",
+        complexity: "Complex",
+        rotation: 0,
+        direction: "none",
+        scene: "Uprostřed stolu leží myš. Přímo za myší leží nabíječka. Přímo vpravo od nabíječky leží mince. Přímo za mincí stojí krabička. Přímo vlevo od krabičky leží kapesník. Zůstáváte stát na svém místě čelem ke stolu.",
+        question: "Který předmět se z vašeho pohledu nachází dále od vašeho okraje stolu: kapesník, nebo nabíječka?",
+        options: ["kapesník", "nabíječka"],
+        correct: "kapesník"
+      },
+
+      // 5. Slozita scena + 180 stupnu
+      {
+        task_id: "C_180_1",
+        complexity: "Complex",
+        rotation: 180,
+        direction: "opposite",
+        scene: "Uprostřed stolu leží citron. Přímo vlevo od citronu leží hruška. Přímo před hruškou leží paprika. Přímo vpravo od papriky leží rajče. Přímo vpravo od rajčete leží okurka. Nyní jste přešli na opačnou stranu stolu a díváte se zpět přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází více vlevo: hruška, nebo okurka?",
+        options: ["hruška", "okurka"],
+        correct: "okurka"
+      },
+      {
+        task_id: "C_180_2",
+        complexity: "Complex",
+        rotation: 180,
+        direction: "opposite",
+        scene: "Uprostřed stolu leží taška. Přímo vpravo od tašky leží deštník. Přímo za deštníkem leží čepice. Přímo vlevo od čepice leží pásek. Přímo za páskem leží šála. Nyní jste přešli na opačnou stranu stolu a díváte se zpět přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází více vpravo: pásek, nebo deštník?",
+        options: ["pásek", "deštník"],
+        correct: "pásek"
+      },
+      {
+        task_id: "C_180_3",
+        complexity: "Complex",
+        rotation: 180,
+        direction: "opposite",
+        scene: "Uprostřed stolu leží kladivo. Přímo před kladivem leží baterka. Přímo vlevo od baterky leží zámek. Přímo za zámkem leží štětec. Přímo za štětcem leží hřebík. Nyní jste přešli na opačnou stranu stolu a díváte se zpět přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází blíže k vašemu okraji stolu: baterka, nebo hřebík?",
+        options: ["baterka", "hřebík"],
+        correct: "hřebík"
+      },
+      {
+        task_id: "C_180_4",
+        complexity: "Complex",
+        rotation: 180,
+        direction: "opposite",
+        scene: "Uprostřed stolu leží časopis. Přímo za časopisem leží kabel. Přímo vpravo od kabelu leží kalendář. Přímo za kalendářem stojí reproduktor. Přímo vpravo od reproduktoru leží fotoaparát. Nyní jste přešli na opačnou stranu stolu a díváte se zpět přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází dále od vašeho okraje stolu: časopis, nebo reproduktor?",
+        options: ["časopis", "reproduktor"],
+        correct: "časopis"
+      },
+
+      // 6. Slozita scena + 90 stupnu
+      {
+        task_id: "C_90_1",
+        complexity: "Complex",
+        rotation: 90,
+        direction: "right",
+        scene: "Uprostřed stolu leží koláč. Přímo před koláčem leží máslo. Přímo vpravo od másla leží cibule. Přímo vpravo od cibule leží česnek. Přímo za česnekem leží brambora. Nyní jste přešli k pravému okraji stolu a díváte se směrem přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází blíže k vašemu okraji stolu: máslo, nebo brambora?",
+        options: ["máslo", "brambora"],
+        correct: "brambora"
+      },
+      {
+        task_id: "C_90_2",
+        complexity: "Complex",
+        rotation: 90,
+        direction: "left",
+        scene: "Uprostřed stolu leží dopis. Přímo před dopisem leží lupa. Přímo vlevo od lupy leží blok. Přímo za blokem leží píšťalka. Přímo vlevo od píšťalky leží razítko. Nyní jste přešli k levému okraji stolu a díváte se směrem přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází dále od vašeho okraje stolu: lupa, nebo píšťalka?",
+        options: ["lupa", "píšťalka"],
+        correct: "lupa"
+      },
+      {
+        task_id: "C_90_3",
+        complexity: "Complex",
+        rotation: 90,
+        direction: "right",
+        scene: "Uprostřed stolu leží klobouk. Přímo vlevo od klobouku leží ponožka. Přímo před ponožkou leží prsten. Přímo před prstenem leží knoflík. Přímo vpravo od knoflíku stojí bota. Nyní jste přešli k pravému okraji stolu a díváte se směrem přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází více vlevo: ponožka, nebo bota?",
+        options: ["ponožka", "bota"],
+        correct: "bota"
+      },
+      {
+        task_id: "C_90_4",
+        complexity: "Complex",
+        rotation: 90,
+        direction: "left",
+        scene: "Uprostřed stolu leží kostka. Přímo vlevo od kostky leží míček. Přímo za míčkem stojí zvonek. Přímo za zvonkem leží rámeček. Přímo vpravo od rámečku stojí plechovka. Nyní jste přešli k levému okraji stolu a díváte se směrem přes stůl.",
+        question: "Který předmět se z vašeho nového pohledu nachází více vpravo: míček, nebo plechovka?",
+        options: ["míček", "plechovka"],
+        correct: "míček"
+      }
+    ];
+
+    // State
+    let trials = [];
+    let currentIdx = 0;
+    let trialStartTime = 0;
+    let currentLeft = "";
+    let currentRight = "";
+    let isLocked = false;
+    let results = [];
+    const participantId = "P_" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    const deviceType = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile" : "desktop";
+
+    // Elements
+    const screenStart = document.getElementById("screen-start");
+    const screenFixation = document.getElementById("screen-fixation");
+    const screenTrial = document.getElementById("screen-trial");
+    const screenEnd = document.getElementById("screen-end");
+
+    const progressText = document.getElementById("progress-text");
+    const progressPercent = document.getElementById("progress-percent");
+    const progressFill = document.getElementById("progress-fill");
+    const sceneText = document.getElementById("scene-text");
+    const questionText = document.getElementById("question-text");
+    const btnLeft = document.getElementById("btn-left");
+    const btnRight = document.getElementById("btn-right");
+
+    const saveStatus = document.getElementById("save-status");
+    const outPid = document.getElementById("out-pid");
+    const outScore = document.getElementById("out-score");
+    const btnRetry = document.getElementById("btn-retry");
+    const btnCsv = document.getElementById("btn-csv");
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function showScreen(screen) {
+      [screenStart, screenFixation, screenTrial, screenEnd].forEach(s => s.classList.add("hidden"));
+      screen.classList.remove("hidden");
+    }
+
+    function startExperiment() {
+      trials = shuffle(STIMULI);
+      currentIdx = 0;
+      results = [];
+      runNextTrial();
+    }
+
+    function runNextTrial() {
+      if (currentIdx >= trials.length) {
+        finishExperiment();
+        return;
+      }
+
+      isLocked = true;
+      showScreen(screenFixation);
+
+      setTimeout(() => {
+        const item = trials[currentIdx];
+        const swap = Math.random() < 0.5;
+        currentLeft = swap ? item.options[1] : item.options[0];
+        currentRight = swap ? item.options[0] : item.options[1];
+
+        const pct = Math.round((currentIdx / trials.length) * 100);
+        progressText.textContent = `Úloha ${currentIdx + 1} / ${trials.length}`;
+        progressPercent.textContent = `${pct} %`;
+        progressFill.style.width = `${pct}%`;
+
+        sceneText.textContent = item.scene;
+        questionText.textContent = item.question;
+        btnLeft.textContent = currentLeft;
+        btnRight.textContent = currentRight;
+        btnLeft.disabled = false;
+        btnRight.disabled = false;
+
+        showScreen(screenTrial);
+        trialStartTime = performance.now();
+        isLocked = false;
+      }, FIXATION_MS);
+    }
+
+    function handleAnswer(chosen) {
+      if (isLocked) return;
+      isLocked = true;
+      btnLeft.disabled = true;
+      btnRight.disabled = true;
+
+      const rtMs = Math.round(performance.now() - trialStartTime);
+      const item = trials[currentIdx];
+
+      results.push({
+        timestamp: new Date().toISOString(),
+        participant_id: participantId,
+        trial_index: currentIdx + 1,
+        task_id: item.task_id,
+        complexity: item.complexity,
+        rotation: item.rotation,
+        direction: item.direction,
+        left_button: currentLeft,
+        right_button: currentRight,
+        chosen_answer: chosen,
+        correct_answer: item.correct,
+        is_correct: chosen === item.correct ? 1 : 0,
+        rt_ms: rtMs,
+        device: deviceType
+      });
+
+      currentIdx++;
+      runNextTrial();
+    }
+
+    async function sendResults() {
+      saveStatus.className = "status loading";
+      saveStatus.textContent = "Odesílám výsledky...";
+      btnRetry.classList.add("hidden");
+
+      try {
+        const resp = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ rows: results })
+        });
+
+        if (!resp.ok) {
+          throw new Error("HTTP " + resp.status);
+        }
+
+        const json = await resp.json();
+        if (json.status !== "ok") {
+          throw new Error(json.message || "Chyba skriptu");
+        }
+
+        saveStatus.className = "status ok";
+        saveStatus.textContent = "Výsledky byly úspěšně uloženy. Můžete zavřít okno.";
+      } catch (err) {
+        saveStatus.className = "status err";
+        saveStatus.textContent = "Nepodařilo se automaticky odeslat výsledky. Zkuste to znovu, nebo stáhněte CSV zálohu a pošlete ji autorovi experimentu.";
+        btnRetry.classList.remove("hidden");
+      }
+    }
+
+    function downloadCSV() {
+      const headers = [
+        "timestamp", "participant_id", "trial_index", "task_id",
+        "complexity", "rotation", "direction", "left_button",
+        "right_button", "chosen_answer", "correct_answer",
+        "is_correct", "rt_ms", "device"
+      ];
+      const escape = v => `"${String(v).replace(/"/g, '""')}"`;
+      const lines = [
+        headers.join(","),
+        ...results.map(r => headers.map(h => escape(r[h])).join(","))
+      ];
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `imagined_scenes_${participantId}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function finishExperiment() {
+      const totalCorrect = results.reduce((sum, r) => sum + r.is_correct, 0);
+      outPid.textContent = participantId;
+      outScore.textContent = totalCorrect;
+      showScreen(screenEnd);
+      sendResults();
+    }
+
+    document.getElementById("btn-start").addEventListener("click", startExperiment);
+    btnLeft.addEventListener("click", () => handleAnswer(currentLeft));
+    btnRight.addEventListener("click", () => handleAnswer(currentRight));
+    btnRetry.addEventListener("click", sendResults);
+    btnCsv.addEventListener("click", downloadCSV);
+  </script>
+</body>
+</html>
