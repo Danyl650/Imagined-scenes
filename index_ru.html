@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Эксперимент: Ментальное вращение сцен</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1a1d21;
+      --muted: #5f6672;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --border: #e2e6ec;
+      --success: #15803d;
+      --error: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      line-height: 1.55;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 1.55rem;
+      line-height: 1.25;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    .rule-box {
+      background: #f0f5ff;
+      border-left: 4px solid var(--accent);
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin: 18px 0 22px;
+    }
+
+    .rule-box ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+
+    .rule-box li {
+      margin-bottom: 6px;
+    }
+
+    .meta {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .btn-primary {
+      display: inline-block;
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .btn-secondary {
+      display: inline-block;
+      width: 100%;
+      padding: 12px 18px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #eef1f5;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .btn-secondary:hover {
+      background: #e2e6ec;
+    }
+
+    /* Fixation screen */
+    .fixation-box {
+      min-height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.4rem;
+      font-weight: 400;
+      color: var(--text);
+      user-select: none;
+    }
+
+    /* Trial screen */
+    .progress-wrap {
+      margin-bottom: 22px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: #e9edf2;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .scene-text {
+      font-size: 1.15rem;
+      margin-bottom: 18px;
+      color: var(--text);
+    }
+
+    .question-text {
+      font-size: 1.12rem;
+      font-weight: 600;
+      margin-bottom: 26px;
+      color: #111827;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .option-btn {
+      padding: 18px 14px;
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, transform 0.05s ease;
+      user-select: none;
+    }
+
+    .option-btn:hover {
+      border-color: var(--accent);
+      background: #eff6ff;
+    }
+
+    .option-btn:active {
+      transform: scale(0.98);
+    }
+
+    .option-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* End screen */
+    .status {
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin: 18px 0;
+      font-weight: 500;
+    }
+
+    .status.loading {
+      background: #eff6ff;
+      color: var(--accent);
+    }
+
+    .status.ok {
+      background: #ecfdf5;
+      color: var(--success);
+    }
+
+    .status.err {
+      background: #fef2f2;
+      color: var(--error);
+    }
+
+    .summary-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      font-size: 0.96rem;
+    }
+
+    @media (max-width: 520px) {
+      .card {
+        padding: 24px 18px;
+      }
+      .scene-text, .question-text {
+        font-size: 1.04rem;
+      }
+      .option-btn {
+        padding: 16px 10px;
+        font-size: 1.02rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <!-- 1. START SCREEN -->
+    <section id="screen-start">
+      <h1>Эксперимент: Пространственное воображение</h1>
+      <p>
+        В этом коротком эксперименте вам предстоит мысленно представлять предметы, расположенные на столе,
+        и отвечать на вопросы об их взаимном положении. Всего вас ждёт <strong>24 задания</strong>
+        (примерно 5–8 минут).
+      </p>
+
+      <div class="rule-box">
+        <strong>Важные правила перед началом:</strong>
+        <ul>
+          <li>Все положения описаны с вашей <strong>исходной точки зрения</strong> (вы стоите лицом к столу):</li>
+          <li><strong>«перед объектом»</strong> всегда означает <strong>ближе к вам</strong> (к вашему краю стола).</li>
+          <li><strong>«за объектом»</strong> всегда означает <strong>дальше от вас</strong> (от вашего края стола).</li>
+          <li>Пожалуйста, решайте задания <strong>только в уме</strong> — без рисунков и заметок на бумаге.</li>
+          <li>Старайтесь отвечать точно, но без лишних задержек. Перед каждым заданием ненадолго появится крестик (<strong>+</strong>).</li>
+        </ul>
+      </div>
+
+      <p class="meta">
+        Участие полностью анонимно. Записываются только ваши ответы и время реакции в учебных целях (FEL ČVUT).
+      </p>
+
+      <button id="btn-start" class="btn-primary">Начать эксперимент</button>
+    </section>
+
+    <!-- 2. FIXATION SCREEN -->
+    <section id="screen-fixation" class="hidden">
+      <div class="fixation-box">+</div>
+    </section>
+
+    <!-- 3. TRIAL SCREEN -->
+    <section id="screen-trial" class="hidden">
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span id="progress-text">Задание 1 / 24</span>
+          <span id="progress-percent">0 %</span>
+        </div>
+        <div class="progress-bar">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <p id="scene-text" class="scene-text"></p>
+      <p id="question-text" class="question-text"></p>
+
+      <div class="options-grid">
+        <button id="btn-left" class="option-btn"></button>
+        <button id="btn-right" class="option-btn"></button>
+      </div>
+    </section>
+
+    <!-- 4. END SCREEN -->
+    <section id="screen-end" class="hidden">
+      <h1>Спасибо за участие!</h1>
+      <div id="save-status" class="status loading">Отправка результатов...</div>
+
+      <div class="summary-box">
+        <div><strong>ID участника:</strong> <span id="out-pid"></span></div>
+        <div><strong>Правильные ответы:</strong> <span id="out-score"></span> / 24</div>
+      </div>
+
+      <button id="btn-retry" class="btn-primary hidden">Попробовать отправить снова</button>
+      <button id="btn-csv" class="btn-secondary">Скачать копию результатов (CSV)</button>
+    </section>
+  </main>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwdp-OzCCA82vgFAhQJZEEQn2vMofTmCxM5oQa5RVWmovs9JTMRjp-ESbLkKowglZkYVw/exec";
+    const FIXATION_MS = 1000;
+
+    const STIMULI = [
+      // 1. Простая сцена + 0 градусов
+      {
+        task_id: "S_0_1",
+        complexity: "Simple",
+        rotation: 0,
+        direction: "none",
+        scene: "В центре стола лежит клавиатура. Прямо слева от клавиатуры лежит ручка. Прямо справа от клавиатуры лежит тетрадь. Вы остаётесь стоять на своём месте лицом к столу.",
+        question: "Какой предмет с вашей точки зрения находится левее: ручка или тетрадь?",
+        options: [
+          { ru: "ручка", cs: "propiska" },
+          { ru: "тетрадь", cs: "sešit" }
+        ],
+        correct: "propiska"
+      },
+      {
+        task_id: "S_0_2",
+        complexity: "Simple",
+        rotation: 0,
+        direction: "none",
+        scene: "В центре стола лежит книга. Прямо справа от книги лежит кошелёк. Прямо слева от книги стоит кружка. Вы остаётесь стоять на своём месте лицом к столу.",
+        question: "Какой предмет с вашей точки зрения находится правее: кружка или кошелёк?",
+        options: [
+          { ru: "кружка", cs: "hrnek" },
+          { ru: "кошелёк", cs: "peněženka" }
+        ],
+        correct: "peněženka"
+      },
+      {
+        task_id: "S_0_3",
+        complexity: "Simple",
+        rotation: 0,
+        direction: "none",
+        scene: "В центре стола лежит тарелка. Прямо перед тарелкой лежит ложка. Прямо за тарелкой стоит бутылка. Вы остаётесь стоять на своём месте лицом к столу.",
+        question: "Какой предмет с вашей точки зрения находится ближе к вашему краю стола: ложка или бутылка?",
+        options: [
+          { ru: "ложка", cs: "lžíce" },
+          { ru: "бутылка", cs: "láhev" }
+        ],
+        correct: "lžíce"
+      },
+      {
+        task_id: "S_0_4",
+        complexity: "Simple",
+        rotation: 0,
+        direction: "none",
+        scene: "В центре стола лежит ноутбук. Прямо за ноутбуком стоит лампа. Прямо перед ноутбуком лежит телефон. Вы остаётесь стоять на своём месте лицом к столу.",
+        question: "Какой предмет с вашей точки зрения находится дальше от вашего края стола: телефон или лампа?",
+        options: [
+          { ru: "телефон", cs: "mobil" },
+          { ru: "лампа", cs: "lampa" }
+        ],
+        correct: "lampa"
+      },
+
+      // 2. Простая сцена + 180 градусов
+      {
+        task_id: "S_180_1",
+        complexity: "Simple",
+        rotation: 180,
+        direction: "opposite",
+        scene: "В центре стола лежат наушники. Прямо слева от наушников лежат часы. Прямо справа от наушников лежат очки. Теперь вы перешли на противоположную сторону стола и смотрите обратно через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится левее: часы или очки?",
+        options: [
+          { ru: "часы", cs: "hodinky" },
+          { ru: "очки", cs: "brýle" }
+        ],
+        correct: "brýle"
+      },
+      {
+        task_id: "S_180_2",
+        complexity: "Simple",
+        rotation: 180,
+        direction: "opposite",
+        scene: "В центре стола лежит ежедневник. Прямо справа от ежедневника лежит линейка. Прямо слева от ежедневника лежат ножницы. Теперь вы перешли на противоположную сторону стола и смотрите обратно через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится правее: ножницы или линейка?",
+        options: [
+          { ru: "ножницы", cs: "nůžky" },
+          { ru: "линейка", cs: "pravítko" }
+        ],
+        correct: "nůžky"
+      },
+      {
+        task_id: "S_180_3",
+        complexity: "Simple",
+        rotation: 180,
+        direction: "opposite",
+        scene: "В центре стола стоит миска. Прямо перед миской лежит салфетка. Прямо за миской стоит ваза. Теперь вы перешли на противоположную сторону стола и смотрите обратно через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится ближе к вашему краю стола: салфетка или ваза?",
+        options: [
+          { ru: "салфетка", cs: "ubrousek" },
+          { ru: "ваза", cs: "váza" }
+        ],
+        correct: "váza"
+      },
+      {
+        task_id: "S_180_4",
+        complexity: "Simple",
+        rotation: 180,
+        direction: "opposite",
+        scene: "В центре стола лежит разделочная доска. Прямо за разделочной доской стоит чайник. Прямо перед разделочной доской лежит вилка. Теперь вы перешли на противоположную сторону стола и смотрите обратно через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится дальше от вашего края стола: вилка или чайник?",
+        options: [
+          { ru: "вилка", cs: "vidlička" },
+          { ru: "чайник", cs: "konvice" }
+        ],
+        correct: "vidlička"
+      },
+
+      // 3. Простая сцена + 90 градусов
+      {
+        task_id: "S_90_1",
+        complexity: "Simple",
+        rotation: 90,
+        direction: "right",
+        scene: "В центре стола лежит планшет. Прямо слева от планшета лежит карандаш. Прямо справа от планшета лежит ключ. Теперь вы перешли к правому краю стола и смотрите через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится ближе к вашему краю стола: карандаш или ключ?",
+        options: [
+          { ru: "карандаш", cs: "tužka" },
+          { ru: "ключ", cs: "klíč" }
+        ],
+        correct: "klíč"
+      },
+      {
+        task_id: "S_90_2",
+        complexity: "Simple",
+        rotation: 90,
+        direction: "left",
+        scene: "В центре стола стоит будильник. Прямо справа от будильника лежит расчёска. Прямо слева от будильника лежит зеркальце. Теперь вы перешли к левому краю стола и смотрите через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится дальше от вашего края стола: расчёска или зеркальце?",
+        options: [
+          { ru: "расчёска", cs: "hřeben" },
+          { ru: "зеркальце", cs: "zrcátko" }
+        ],
+        correct: "hřeben"
+      },
+      {
+        task_id: "S_90_3",
+        complexity: "Simple",
+        rotation: 90,
+        direction: "right",
+        scene: "В центре стола стоит свеча. Прямо перед свечой лежит зажигалка. Прямо за свечой стоит стакан. Теперь вы перешли к правому краю стола и смотрите через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится правее: зажигалка или стакан?",
+        options: [
+          { ru: "зажигалка", cs: "zapalovač" },
+          { ru: "стакан", cs: "sklenice" }
+        ],
+        correct: "sklenice"
+      },
+      {
+        task_id: "S_90_4",
+        complexity: "Simple",
+        rotation: 90,
+        direction: "left",
+        scene: "В центре стола стоит термос. Прямо за термосом лежит яблоко. Прямо перед термосом лежит пульт. Теперь вы перешли к левому краю стола и смотрите через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится левее: яблоко или пульт?",
+        options: [
+          { ru: "яблоко", cs: "jablko" },
+          { ru: "пульт", cs: "ovladač" }
+        ],
+        correct: "jablko"
+      },
+
+      // 4. Сложная сцена + 0 градусов
+      {
+        task_id: "C_0_1",
+        complexity: "Complex",
+        rotation: 0,
+        direction: "none",
+        scene: "В центре стола лежит пенал. Прямо слева от пенала лежит ластик. Прямо за ластиком лежит маркер. Прямо слева от маркера лежит конверт. Прямо перед конвертом лежит карта. Вы остаётесь стоять на своём месте лицом к столу.",
+        question: "Какой предмет с вашей точки зрения находится левее: пенал или карта?",
+        options: [
+          { ru: "пенал", cs: "penál" },
+          { ru: "карта", cs: "karta" }
+        ],
+        correct: "karta"
+      },
+      {
+        task_id: "C_0_2",
+        complexity: "Complex",
+        rotation: 0,
+        direction: "none",
+        scene: "В центре стола лежит булочка. Прямо справа от булочки лежит нож. Прямо перед ножом лежит банан. Прямо справа от банана лежит апельсин. Прямо за апельсином стоит стаканчик. Вы остаётесь стоять на своём месте лицом к столу.",
+        question: "Какой предмет с вашей точки зрения находится правее: стаканчик или нож?",
+        options: [
+          { ru: "стаканчик", cs: "kelímek" },
+          { ru: "нож", cs: "nůž" }
+        ],
+        correct: "kelímek"
+      },
+      {
+        task_id: "C_0_3",
+        complexity: "Complex",
+        rotation: 0,
+        direction: "none",
+        scene: "В центре стола лежит мыло. Прямо слева от мыла лежит щётка. Прямо перед щёткой лежит полотенце. Прямо справа от полотенца лежит крем. Прямо перед кремом стоят духи. Вы остаётесь стоять на своём месте лицом к столу.",
+        question: "Какой предмет с вашей точки зрения находится ближе к вашему краю стола: мыло или крем?",
+        options: [
+          { ru: "мыло", cs: "mýdlo" },
+          { ru: "крем", cs: "krém" }
+        ],
+        correct: "krém"
+      },
+      {
+        task_id: "C_0_4",
+        complexity: "Complex",
+        rotation: 0,
+        direction: "none",
+        scene: "В центре стола лежит мышка. Прямо за мышкой лежит зарядка. Прямо справа от зарядки лежит монета. Прямо за монетой стоит коробочка. Прямо слева от коробочки лежит платок. Вы остаётесь стоять на своём месте лицом к столу.",
+        question: "Какой предмет с вашей точки зрения находится дальше от вашего края стола: платок или зарядка?",
+        options: [
+          { ru: "платок", cs: "kapesník" },
+          { ru: "зарядка", cs: "nabíječka" }
+        ],
+        correct: "kapesník"
+      },
+
+      // 5. Сложная сцена + 180 градусов
+      {
+        task_id: "C_180_1",
+        complexity: "Complex",
+        rotation: 180,
+        direction: "opposite",
+        scene: "В центре стола лежит лимон. Прямо слева от лимона лежит груша. Прямо перед грушей лежит перец. Прямо справа от перца лежит помидор. Прямо справа от помидора лежит огурец. Теперь вы перешли на противоположную сторону стола и смотрите обратно через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится левее: груша или огурец?",
+        options: [
+          { ru: "груша", cs: "hruška" },
+          { ru: "огурец", cs: "okurka" }
+        ],
+        correct: "okurka"
+      },
+      {
+        task_id: "C_180_2",
+        complexity: "Complex",
+        rotation: 180,
+        direction: "opposite",
+        scene: "В центре стола лежит сумка. Прямо справа от сумки лежит зонт. Прямо за зонтом лежит шапка. Прямо слева от шапки лежит ремень. Прямо за ремнём лежит шарф. Теперь вы перешли на противоположную сторону стола и смотрите обратно через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится правее: ремень или зонт?",
+        options: [
+          { ru: "ремень", cs: "pásek" },
+          { ru: "зонт", cs: "deštník" }
+        ],
+        correct: "pásek"
+      },
+      {
+        task_id: "C_180_3",
+        complexity: "Complex",
+        rotation: 180,
+        direction: "opposite",
+        scene: "В центре стола лежит молоток. Прямо перед молотком лежит фонарик. Прямо слева от фонарика лежит замок. Прямо за замком лежит кисточка. Прямо за кисточкой лежит гвоздь. Теперь вы перешли на противоположную сторону стола и смотрите обратно через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится ближе к вашему краю стола: фонарик или гвоздь?",
+        options: [
+          { ru: "фонарик", cs: "baterka" },
+          { ru: "гвоздь", cs: "hřebík" }
+        ],
+        correct: "hřebík"
+      },
+      {
+        task_id: "C_180_4",
+        complexity: "Complex",
+        rotation: 180,
+        direction: "opposite",
+        scene: "В центре стола лежит журнал. Прямо за журналом лежит кабель. Прямо справа от кабеля лежит календарь. Прямо за календарём стоит колонка. Прямо справа от колонки лежит фотоаппарат. Теперь вы перешли на противоположную сторону стола и смотрите обратно через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится дальше от вашего края стола: журнал или колонка?",
+        options: [
+          { ru: "журнал", cs: "časopis" },
+          { ru: "колонка", cs: "reproduktor" }
+        ],
+        correct: "časopis"
+      },
+
+      // 6. Сложная сцена + 90 градусов
+      {
+        task_id: "C_90_1",
+        complexity: "Complex",
+        rotation: 90,
+        direction: "right",
+        scene: "В центре стола лежит пирог. Прямо перед пирогом лежит масло. Прямо справа от масла лежит лук. Прямо справа от лука лежит чеснок. Прямо за чесноком лежит картошка. Теперь вы перешли к правому краю стола и смотрите через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится ближе к вашему краю стола: масло или картошка?",
+        options: [
+          { ru: "масло", cs: "máslo" },
+          { ru: "картошка", cs: "brambora" }
+        ],
+        correct: "brambora"
+      },
+      {
+        task_id: "C_90_2",
+        complexity: "Complex",
+        rotation: 90,
+        direction: "left",
+        scene: "В центре стола лежит письмо. Прямо перед письмом лежит лупа. Прямо слева от лупы лежит блокнот. Прямо за блокнотом лежит свисток. Прямо слева от свистка лежит печать. Теперь вы перешли к левому краю стола и смотрите через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится дальше от вашего края стола: лупа или свисток?",
+        options: [
+          { ru: "лупа", cs: "lupa" },
+          { ru: "свисток", cs: "píšťalka" }
+        ],
+        correct: "lupa"
+      },
+      {
+        task_id: "C_90_3",
+        complexity: "Complex",
+        rotation: 90,
+        direction: "right",
+        scene: "В центре стола лежит шляпа. Прямо слева от шляпы лежит носок. Прямо перед носком лежит кольцо. Прямо перед кольцом лежит пуговица. Прямо справа от пуговицы стоит ботинок. Теперь вы перешли к правому краю стола и смотрите через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится левее: носок или ботинок?",
+        options: [
+          { ru: "носок", cs: "ponožka" },
+          { ru: "ботинок", cs: "bota" }
+        ],
+        correct: "bota"
+      },
+      {
+        task_id: "C_90_4",
+        complexity: "Complex",
+        rotation: 90,
+        direction: "left",
+        scene: "В центре стола лежит кубик. Прямо слева от кубика лежит мячик. Прямо за мячиком стоит колокольчик. Прямо за колокольчиком лежит рамка. Прямо справа от рамки стоит банка. Теперь вы перешли к левому краю стола и смотрите через стол.",
+        question: "Какой предмет с вашей новой точки зрения находится правее: мячик или банка?",
+        options: [
+          { ru: "мячик", cs: "míček" },
+          { ru: "банка", cs: "plechovka" }
+        ],
+        correct: "míček"
+      }
+    ];
+
+    // State
+    let trials = [];
+    let currentIdx = 0;
+    let trialStartTime = 0;
+    let currentLeft = null;
+    let currentRight = null;
+    let isLocked = false;
+    let results = [];
+    const participantId = "P_" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    const deviceType = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile" : "desktop";
+
+    // Elements
+    const screenStart = document.getElementById("screen-start");
+    const screenFixation = document.getElementById("screen-fixation");
+    const screenTrial = document.getElementById("screen-trial");
+    const screenEnd = document.getElementById("screen-end");
+
+    const progressText = document.getElementById("progress-text");
+    const progressPercent = document.getElementById("progress-percent");
+    const progressFill = document.getElementById("progress-fill");
+    const sceneText = document.getElementById("scene-text");
+    const questionText = document.getElementById("question-text");
+    const btnLeft = document.getElementById("btn-left");
+    const btnRight = document.getElementById("btn-right");
+
+    const saveStatus = document.getElementById("save-status");
+    const outPid = document.getElementById("out-pid");
+    const outScore = document.getElementById("out-score");
+    const btnRetry = document.getElementById("btn-retry");
+    const btnCsv = document.getElementById("btn-csv");
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function showScreen(screen) {
+      [screenStart, screenFixation, screenTrial, screenEnd].forEach(s => s.classList.add("hidden"));
+      screen.classList.remove("hidden");
+    }
+
+    function startExperiment() {
+      trials = shuffle(STIMULI);
+      currentIdx = 0;
+      results = [];
+      runNextTrial();
+    }
+
+    function runNextTrial() {
+      if (currentIdx >= trials.length) {
+        finishExperiment();
+        return;
+      }
+
+      isLocked = true;
+      showScreen(screenFixation);
+
+      setTimeout(() => {
+        const item = trials[currentIdx];
+        const swap = Math.random() < 0.5;
+        currentLeft = swap ? item.options[1] : item.options[0];
+        currentRight = swap ? item.options[0] : item.options[1];
+
+        const pct = Math.round((currentIdx / trials.length) * 100);
+        progressText.textContent = `Задание ${currentIdx + 1} / ${trials.length}`;
+        progressPercent.textContent = `${pct} %`;
+        progressFill.style.width = `${pct}%`;
+
+        sceneText.textContent = item.scene;
+        questionText.textContent = item.question;
+        btnLeft.textContent = currentLeft.ru;
+        btnRight.textContent = currentRight.ru;
+        btnLeft.disabled = false;
+        btnRight.disabled = false;
+
+        showScreen(screenTrial);
+        trialStartTime = performance.now();
+        isLocked = false;
+      }, FIXATION_MS);
+    }
+
+    function handleAnswer(chosenCs) {
+      if (isLocked) return;
+      isLocked = true;
+      btnLeft.disabled = true;
+      btnRight.disabled = true;
+
+      const rtMs = Math.round(performance.now() - trialStartTime);
+      const item = trials[currentIdx];
+
+      results.push({
+        timestamp: new Date().toISOString(),
+        participant_id: participantId,
+        trial_index: currentIdx + 1,
+        task_id: item.task_id,
+        complexity: item.complexity,
+        rotation: item.rotation,
+        direction: item.direction,
+        left_button: currentLeft.cs,
+        right_button: currentRight.cs,
+        chosen_answer: chosenCs,
+        correct_answer: item.correct,
+        is_correct: chosenCs === item.correct ? 1 : 0,
+        rt_ms: rtMs,
+        device: deviceType
+      });
+
+      currentIdx++;
+      runNextTrial();
+    }
+
+    async function sendResults() {
+      saveStatus.className = "status loading";
+      saveStatus.textContent = "Отправка результатов...";
+      btnRetry.classList.add("hidden");
+
+      try {
+        const resp = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ rows: results })
+        });
+
+        if (!resp.ok) {
+          throw new Error("HTTP " + resp.status);
+        }
+
+        const json = await resp.json();
+        if (json.status !== "ok") {
+          throw new Error(json.message || "Ошибка скрипта");
+        }
+
+        saveStatus.className = "status ok";
+        saveStatus.textContent = "Результаты успешно сохранены. Вы можете закрыть окно.";
+      } catch (err) {
+        saveStatus.className = "status err";
+        saveStatus.textContent = "Не удалось автоматически отправить результаты. Попробуйте ещё раз или скачайте копию CSV и отправьте её автору эксперимента.";
+        btnRetry.classList.remove("hidden");
+      }
+    }
+
+    function downloadCSV() {
+      const headers = [
+        "timestamp", "participant_id", "trial_index", "task_id",
+        "complexity", "rotation", "direction", "left_button",
+        "right_button", "chosen_answer", "correct_answer",
+        "is_correct", "rt_ms", "device"
+      ];
+      const escape = v => `"${String(v).replace(/"/g, '""')}"`;
+      const lines = [
+        headers.join(","),
+        ...results.map(r => headers.map(h => escape(r[h])).join(","))
+      ];
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `imagined_scenes_${participantId}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function finishExperiment() {
+      const totalCorrect = results.reduce((sum, r) => sum + r.is_correct, 0);
+      outPid.textContent = participantId;
+      outScore.textContent = totalCorrect;
+      showScreen(screenEnd);
+      sendResults();
+    }
+
+    document.getElementById("btn-start").addEventListener("click", startExperiment);
+    btnLeft.addEventListener("click", () => handleAnswer(currentLeft.cs));
+    btnRight.addEventListener("click", () => handleAnswer(currentRight.cs));
+    btnRetry.addEventListener("click", sendResults);
+    btnCsv.addEventListener("click", downloadCSV);
+  </script>
+</body>
+</html>
